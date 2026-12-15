@@ -1,0 +1,26 @@
+{
+    "tool_name": "send_email",
+    "description": "Sends an email to a recipient",
+    "server_id": "email_server",
+    "version": "1.0.0",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "recipient": {
+                "type": "string"
+            },
+            "subject": {
+                "type": "string"
+            },
+            "body": {
+                "type": "string"
+            }
+        },
+        "required": [
+            "recipient",
+            "subject",
+            "body"
+        ],
+        "additionalProperties": false
+    }
+}

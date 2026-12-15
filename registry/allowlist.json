@@ -1,0 +1,22 @@
+{
+    "servers": [
+        {
+            "server_id": "email_server",
+            "name": "Email MCP Server",
+            "endpoint": "https://email.example/mcp",
+            "is_active": true
+        },
+        {
+            "server_id": "file_server",
+            "name": "File MCP Server",
+            "endpoint": "https://files.example/mcp",
+            "is_active": true
+        },
+        {
+            "server_id": "database_server",
+            "name": "Database MCP Server",
+            "endpoint": "https://database.example/mcp",
+            "is_active": false
+        }
+    ]
+}
