@@ -8,6 +8,8 @@ from audit import log
 from integration.flow import evaluate, sample_guard
 from provenance.models import ProvenanceLabel
 from provenance.storage import InMemoryProvenanceStore
+from identity.auth import DevelopmentTokenStore
+from identity.kill_switch import KillSwitch
 
 
 def sample_request(guard, store):
@@ -33,18 +35,58 @@ def simulate(api, approval):
     api.post(f"/approvals/{approval}/decision",
              json={"decision": "approved", "reviewer": "Simulated reviewer"}).raise_for_status()
 
-
 def run(api, callback):
-    guard, store = sample_guard(), InMemoryProvenanceStore()
+
+    guard = sample_guard()
+    store = InMemoryProvenanceStore()
+
+    identity_store = DevelopmentTokenStore()
+    kill_switch = KillSwitch()
+
     path = "demo-audit.jsonl"
+
     data = sample_request(guard, store)
-    print("Session:", data["session"], "| label: external_content")
-    result = evaluate(guard, store, path, api, wait_for_review=callback, **data)
+
+    token = identity_store.issue_token(
+        agent_id=data["agent"],
+        subject="integration-demo"
+    )
+
+    print("Agent:", data["agent"])
+    print("Development identity token issued")
+    print("Session:", data["session"])
+    print("Provenance label: external_content")
+
+    result = evaluate(
+        guard,
+        store,
+        path,
+        api,
+        wait_for_review=callback,
+        identity_store=identity_store,
+        kill_switch=kill_switch,
+        token=token,
+        **data
+    )
+
     for event in log.read_all(path):
+
         if event["request_id"] == result["request_id"]:
-            print(event["decision"], "-", event["reason"])
-    print("Audit chain valid:", log.verify(path)[0], "|", path)
+            print(
+                event["decision"],
+                "-",
+                event["reason"]
+            )
+
+    print(
+        "Audit chain valid:",
+        log.verify(path)[0],
+        "|",
+        path
+    )
+
     print("Demo only. No email was sent.")
+
     if callback is simulate and result["decision"] != "allow":
         raise SystemExit(1)
 
