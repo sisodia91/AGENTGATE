@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "PolicyMetadata": {
+      "additionalProperties": false,
+      "description": "Contextual trust, identity, provenance, and risk metadata sent to policy.",
+      "properties": {
+        "provenance_labels": {
+          "description": "Session-level untrusted-content label categories from Provenance.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Provenance Labels",
+          "type": "array"
+        },
+        "identity_verified": {
+          "default": true,
+          "description": "Defense-in-depth flag confirming agent identity passed verification.",
+          "title": "Identity Verified",
+          "type": "boolean"
+        },
+        "kill_switch_active": {
+          "default": false,
+          "description": "Defense-in-depth flag indicating an individual or global kill switch stop.",
+          "title": "Kill Switch Active",
+          "type": "boolean"
+        },
+        "registry_verified": {
+          "default": true,
+          "description": "Defense-in-depth flag confirming registry, allowlist, and manifest checks passed.",
+          "title": "Registry Verified",
+          "type": "boolean"
+        },
+        "server_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Server Id"
+        },
+        "tool_version": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Version"
+        },
+        "tool_registered": {
+          "default": true,
+          "title": "Tool Registered",
+          "type": "boolean"
+        },
+        "is_external_action": {
+          "default": false,
+          "description": "True when the tool sends data or performs effects outside the local trust boundary.",
+          "title": "Is External Action",
+          "type": "boolean"
+        },
+        "risk_factors": {
+          "$ref": "#/$defs/RiskFactorInput"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "extra": {
+          "description": "Non-secret supplementary metadata (must never contain credentials or tokens).",
+          "title": "Extra",
+          "type": "object"
+        }
+      },
+      "title": "PolicyMetadata",
+      "type": "object"
+    },
+    "RiskFactorInput": {
+      "additionalProperties": false,
+      "description": "Normalized inputs for the five AgentGate risk factors.\n\nValues are optional so callers can omit unavailable signals; the scorer\napplies explicit conservative defaults (recorded in the breakdown) and\nflags missing factors instead of silently treating them as zero risk.\n\nDirectionality (all normalized to [0.0, 1.0]):\n- ``reversibility_risk``: 0.0 = easily reversible/read-only, 1.0 = irreversible\n- ``blast_radius_risk``: 0.0 = isolated/local single item, 1.0 = org-wide/external\n- ``evidence_confidence``: 1.0 = strong verified evidence, 0.0 = no evidence\n  (converted to risk as ``1.0 - evidence_confidence``)\n- ``legal_weight_risk``: 0.0 = no legal/compliance/PII exposure, 1.0 = high legal impact\n- ``input_trust``: 1.0 = fully trusted internal input, 0.0 = untrusted input\n  (converted to risk as ``1.0 - input_trust``)",
+      "properties": {
+        "reversibility_risk": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reversibility Risk"
+        },
+        "blast_radius_risk": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Blast Radius Risk"
+        },
+        "evidence_confidence": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Confidence"
+        },
+        "legal_weight_risk": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legal Weight Risk"
+        },
+        "input_trust": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Trust"
+        }
+      },
+      "title": "RiskFactorInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Input document sent to OPA (``input``) or the local development evaluator.",
+  "properties": {
+    "agent_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "tool": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Tool",
+      "type": "string"
+    },
+    "arguments": {
+      "title": "Arguments",
+      "type": "object"
+    },
+    "session_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/PolicyMetadata"
+    }
+  },
+  "required": [
+    "agent_id",
+    "tool",
+    "session_id"
+  ],
+  "title": "PolicyInput",
+  "type": "object"
+}

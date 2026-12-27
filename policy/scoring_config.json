@@ -1,0 +1,78 @@
+{
+  "_warning": "PROPOSED DEFAULTS ONLY — NOT APPROVED FOR PRODUCTION. Every weight, threshold, and tool baseline below requires project-lead approval before production use (see policy/docs/scoring_proposal.md).",
+  "config_version": "0.1.0-draft",
+  "status": "PROPOSED_PENDING_PROJECT_LEAD_APPROVAL",
+  "weights": {
+    "reversibility": 0.25,
+    "blast_radius": 0.25,
+    "evidence_confidence": 0.15,
+    "legal_weight": 0.20,
+    "input_trust": 0.15
+  },
+  "tier_thresholds": {
+    "tier_1_min": 0.25,
+    "tier_2_min": 0.50,
+    "tier_3_min": 0.75
+  },
+  "tier_decisions": {
+    "0": "allow",
+    "1": "allow",
+    "2": "require_approval",
+    "3": "deny"
+  },
+  "missing_factor_risk_defaults": {
+    "reversibility": 0.5,
+    "blast_radius": 0.5,
+    "evidence_confidence": 0.5,
+    "legal_weight": 0.5,
+    "input_trust": 0.5
+  },
+  "provenance_input_trust_caps": {
+    "prompt_injection": 0.0,
+    "unknown": 0.1,
+    "untrusted_tool_output": 0.2,
+    "untrusted_user_input": 0.3,
+    "external_content": 0.3
+  },
+  "known_tools": {
+    "read_file": {
+      "is_external_action": false,
+      "baseline_risk_factors": {
+        "reversibility_risk": 0.05,
+        "blast_radius_risk": 0.10,
+        "evidence_confidence": 0.90,
+        "legal_weight_risk": 0.10,
+        "input_trust": 0.90
+      },
+      "require_approval_on_any_taint": true
+    },
+    "send_email": {
+      "is_external_action": true,
+      "baseline_risk_factors": {
+        "reversibility_risk": 0.85,
+        "blast_radius_risk": 0.60,
+        "evidence_confidence": 0.65,
+        "legal_weight_risk": 0.55,
+        "input_trust": 0.70
+      },
+      "always_require_approval": true
+    }
+  },
+  "hard_override_labels": [
+    "prompt_injection"
+  ],
+  "taint_labels_forcing_approval": [
+    "external_content",
+    "untrusted_user_input",
+    "untrusted_tool_output",
+    "unknown"
+  ],
+  "open_decisions": [
+    "Confirm final weights for the five risk factors (currently proposed: 0.25/0.25/0.15/0.20/0.15).",
+    "Confirm tier cutoff thresholds (currently proposed: Tier 1 >= 0.25, Tier 2 >= 0.50, Tier 3 >= 0.75).",
+    "Confirm Tier 1 action: allow with audit logging vs require_approval.",
+    "Confirm Tier 3 action: hard deny vs require_approval by senior security lead.",
+    "Confirm conservative risk defaults when any factor signal is missing (currently proposed: 0.50).",
+    "Confirm whether read_file on sensitive paths (e.g. .env, credentials, /etc/passwd) should trigger hard deny."
+  ]
+}

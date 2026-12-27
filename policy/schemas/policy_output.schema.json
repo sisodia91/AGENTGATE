@@ -1,0 +1,184 @@
+{
+  "$defs": {
+    "RiskFactorBreakdown": {
+      "additionalProperties": false,
+      "description": "Transparent per-factor risk score and weighted contribution.",
+      "properties": {
+        "factor": {
+          "title": "Factor",
+          "type": "string"
+        },
+        "raw_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw Value"
+        },
+        "risk_score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Risk Score",
+          "type": "number"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        },
+        "weighted_contribution": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weighted Contribution",
+          "type": "number"
+        },
+        "used_default": {
+          "default": false,
+          "title": "Used Default",
+          "type": "boolean"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "factor",
+        "risk_score",
+        "weight",
+        "weighted_contribution"
+      ],
+      "title": "RiskFactorBreakdown",
+      "type": "object"
+    },
+    "RiskTier": {
+      "description": "Proposed risk tiers (0 = lowest, 3 = highest). Pending project-lead approval.",
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "title": "RiskTier",
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Structured output returned by the AgentGate Policy Engine.",
+  "properties": {
+    "decision": {
+      "enum": [
+        "allow",
+        "deny",
+        "require_approval"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "risk_tier": {
+      "$ref": "#/$defs/RiskTier"
+    },
+    "risk_score": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Risk Score"
+    },
+    "matched_rules": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Matched Rules",
+      "type": "array"
+    },
+    "hard_override": {
+      "default": false,
+      "title": "Hard Override",
+      "type": "boolean"
+    },
+    "hard_override_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hard Override Reason"
+    },
+    "factor_breakdown": {
+      "items": {
+        "$ref": "#/$defs/RiskFactorBreakdown"
+      },
+      "title": "Factor Breakdown",
+      "type": "array"
+    },
+    "missing_factors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Factors",
+      "type": "array"
+    },
+    "config_status": {
+      "default": "PROPOSED_PENDING_PROJECT_LEAD_APPROVAL",
+      "description": "Marks whether weights and thresholds have been approved.",
+      "title": "Config Status",
+      "type": "string"
+    },
+    "evaluator_mode": {
+      "default": "local_dev_fallback",
+      "description": "'opa' when decided by live OPA, or 'local_dev_fallback' when using Python dev evaluator.",
+      "title": "Evaluator Mode",
+      "type": "string"
+    },
+    "requires_approval_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Requires Approval Reason"
+    },
+    "open_decisions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Open Decisions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "decision",
+    "reason",
+    "risk_tier"
+  ],
+  "title": "PolicyDecision",
+  "type": "object"
+}
