@@ -15,7 +15,7 @@ tests/
   conftest.py            shared fixtures (log_path, make_event)
   audit/test_log.py      recording and retrieval tests
   audit/test_chain.py    hash chain and tamper-detection tests
-docs/
+audit/docs/
   example_records.json   example records (mock)
   hash-chain-design.md   how the hash chain works
   audit-testing-notes.md test cases, results, issues found
@@ -25,9 +25,9 @@ pytest.ini
 
 ## Setup
 
-Python 3.12 is used. Install pytest:
+Python 3.12 is used. Install the project requirements from the repository root:
 
-    python -m pip install pytest
+    python -m pip install -r requirements.txt
 
 ## Run the tests
 
@@ -71,7 +71,7 @@ timestamp, request_id, session_id, agent, tool, decision (`allow` / `deny` / `re
 ## Known limitations
 - Deleting the last record from the log is not detected by `verify`.
 - Editing the last record and recalculating its hash is not detected by `verify`.
-- Concurrent writers are not handled; two writers at the same time could break the chain.
+- Each writer locks the same sidecar file for the entire verify-and-append operation. Use a local filesystem and one canonical log path.
 - `append` reads and verifies the whole file each time, so it will be slow for large logs.
 
-Details are in `docs/hash-chain-design.md` and `docs/audit-testing-notes.md`.
+See the [mock records](docs/example_records.json), [design](docs/hash-chain-design.md) and [test notes](docs/audit-testing-notes.md).

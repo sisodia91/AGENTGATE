@@ -70,3 +70,8 @@ def test_invalid_token_lifetime(store, ttl):
 
     with pytest.raises(ValueError):
         store.issue_token("agent_001", "demo-user", ttl)
+
+@pytest.mark.parametrize("token", [42, [], ["sample"], False])
+def test_non_string_token(store, token):
+    with pytest.raises(AuthenticationError, match="Invalid token"):
+        store.authenticate(token, "agent_001")

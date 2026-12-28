@@ -74,10 +74,14 @@ Extra manual checks after run 2 found 3 problems in 'verify' (see Issues 3, 4 an
 ## Known limitations that were NOT tested
 The following points come from reading the code. They were not tested in this phase.
 
-- **Concurrent writers.** If two writers append at the same time , both may read the same previous hash and break the chain.
+
 - **Performance.** `append` reads the whole file each time to find the last hash, and now also verifies the whole log before writing. This will become slow for large logs.
 - **Whole-chain rewrite.** A person with access to the file could rewrite every record and recalculate every hash. The hash chain alone cannot prevent this.
 
 ## Not covered in this phase
 - PostgreSQL storage (optional in the brief; a JSONL file was used instead).
 - Integration with the gateway, policy, provenance and approval modules (planned after Phase One).
+
+## Concurrent writers
+
+The multi-process append test starts four workers against a shared local log and checks all 20 records and chain order using verify(). Keep each log and its lock on the same local filesystem.

@@ -10,6 +10,8 @@ import hashlib
 import json
 import os
 
+from filelock import FileLock
+
 from .schema import AuditEvent
 
 GENESIS_HASH = "0" * 64  # prev_hash of the very first record
@@ -45,6 +47,12 @@ def append(path: str, event: AuditEvent) -> dict:
     Refuses to write (CorruptedLogError) if the existing log fails
     verification, so new records are never added on top of a broken chain.
     """
+    # All cooperating writers lock the same sidecar for the entire append.
+    with FileLock(os.path.realpath(path) + ".lock"):
+        return _append_locked(path, event)
+
+
+def _append_locked(path: str, event: AuditEvent) -> dict:
     ok, bad_index = verify(path)
     if not ok:
         raise CorruptedLogError(

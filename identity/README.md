@@ -83,7 +83,7 @@ python -m identity.demo
 python -m pytest tests/unit/identity -v
 ```
 
-Expected result: 14 passed.
+This suite covers token validation, expiry, identity binding, and agent/global stops.
 
 ## Run Integration Tests
 
@@ -91,12 +91,12 @@ Expected result: 14 passed.
 python -m pytest tests/integration/test_four_modules.py -v
 ```
 
-Expected result: 22 passed.
+The integration suite includes changes during human review and unavailable dependencies.
 
 ## Remaining Integration Requirements
 
-- Connect the actual gateway.
-- Replace temporary policy rules with the policy engine.
+- The local Gateway calls this identity service and checks stops before and after review.
+- The operator interface proposal is in [kill_switch_interface.md](kill_switch_interface.md).
 - Integrate Keycloak/OIDC authentication.
 - Introduce persistent, authenticated kill-switch management.
 - Integrate Vault or OpenBao.

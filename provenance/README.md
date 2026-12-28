@@ -238,13 +238,7 @@ The local development configuration must not be treated as production infrastruc
 
 ## 9. Gateway Integration
 
-The provenance module is being developed as part of the existing AgentGate repository.
-
-The module provides the storage interface and its implementations.
-
-Integration with the existing gateway and FastAPI endpoints will follow the team's agreed application structure and API contract.
-
-No separate gateway application is introduced by this module.
+The server calls the Python store directly. The [integration contract](../docs/integration-contracts.md) covers storage selection, errors and session cleanup. [Mock label data](example_labels.json) includes every category.
 
 ## 10. Current Implementation Status
 
@@ -257,8 +251,8 @@ No separate gateway application is introduced by this module.
 | In-memory storage tests | Passed |
 | Redis storage tests | Passed |
 | Provenance integration tests | Passed |
-| Backend configuration | Pending |
-| Gateway/API integration | Pending |
+| Backend configuration | Environment selection implemented |
+| Gateway/API integration | Local gateway uses the Python store |
 | Production deployment configuration | Pending |
 
 ---

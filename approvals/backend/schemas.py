@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Annotated, Any, Dict, List, Optional
+from pydantic import BaseModel, Field, ConfigDict, StringConstraints
 
 
 class EvidenceInput(BaseModel):
@@ -22,7 +22,7 @@ class ApprovalCreate(BaseModel):
 
 
 class DecisionInput(BaseModel):
-    reviewer: str
+    reviewer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     decision: str
     comments: Optional[str] = None
 
@@ -37,6 +37,16 @@ class EvidenceResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class DecisionResponse(BaseModel):
+    request_id: str
+    decision: str
+    reviewer: str
+    comments: Optional[str] = None
+    decided_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ApprovalResponse(BaseModel):
     id: str
     title: str
@@ -47,17 +57,8 @@ class ApprovalResponse(BaseModel):
     status: str
     created_at: datetime
     expires_at: datetime
-    evidence: Optional[List[EvidenceResponse]] = []
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class DecisionResponse(BaseModel):
-    request_id: str
-    decision: str
-    reviewer: str
-    comments: Optional[str] = None
-    decided_at: datetime
+    evidence: List[EvidenceResponse] = Field(default_factory=list)
+    result: Optional[DecisionResponse] = None
 
     model_config = ConfigDict(from_attributes=True)
 

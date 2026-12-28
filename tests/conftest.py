@@ -24,3 +24,26 @@ def make_event():
         defaults.update(kwargs)
         return AuditEvent(**defaults)
     return _make
+
+
+@pytest.fixture(scope="session")
+def api(tmp_path_factory):
+
+    from fastapi.testclient import TestClient
+
+    with pytest.MonkeyPatch.context() as env:
+
+        env.setenv(
+            "DATABASE_URL",
+            "sqlite:///"
+            + (tmp_path_factory.mktemp("db") / "test.db").as_posix()
+        )
+
+        from approvals.backend.main import app, engine
+
+        with TestClient(app) as client:
+            yield client
+
+        engine.dispose()
+
+

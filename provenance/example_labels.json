@@ -1,0 +1,32 @@
+[
+  {
+    "session_id": "mock-session",
+    "category": "prompt_injection",
+    "source": "mock fixture",
+    "description": "Synthetic example for prompt_injection"
+  },
+  {
+    "session_id": "mock-session",
+    "category": "untrusted_user_input",
+    "source": "mock fixture",
+    "description": "Synthetic example for untrusted_user_input"
+  },
+  {
+    "session_id": "mock-session",
+    "category": "untrusted_tool_output",
+    "source": "mock fixture",
+    "description": "Synthetic example for untrusted_tool_output"
+  },
+  {
+    "session_id": "mock-session",
+    "category": "external_content",
+    "source": "mock fixture",
+    "description": "Synthetic example for external_content"
+  },
+  {
+    "session_id": "mock-session",
+    "category": "unknown",
+    "source": "mock fixture",
+    "description": "Synthetic example for unknown"
+  }
+]
