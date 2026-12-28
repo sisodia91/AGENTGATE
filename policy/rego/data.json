@@ -1,0 +1,13 @@
+{
+  "agentgate_demo": {
+    "status": "PROPOSED_PENDING_PROJECT_LEAD_APPROVAL",
+    "weights": {"irreversibility": 0.25, "blast_radius": 0.25, "evidence_uncertainty": 0.15, "legal_weight": 0.20, "input_distrust": 0.15},
+    "tiers": [0.25, 0.50, 0.75],
+    "missing": 0.5,
+    "profiles": {
+      "read_file": {"irreversibility": 0, "blast_radius": 0.1, "evidence_uncertainty": 0.1, "legal_weight": 0.1, "input_distrust": 0},
+      "send_email": {"irreversibility": 0.8, "blast_radius": 0.5, "evidence_uncertainty": 0.5, "legal_weight": 0.5, "input_distrust": 0.5}
+    },
+    "distrust_floor": {"unknown": 1, "untrusted_user_input": 0.75, "untrusted_tool_output": 0.75, "external_content": 0.5, "prompt_injection": 1}
+  }
+}

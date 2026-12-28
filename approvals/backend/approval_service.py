@@ -19,64 +19,31 @@ def make_aware(dt: datetime) -> datetime:
 
 
 def expire_request(req: ApprovalRequest, db: Session) -> bool:
-    """Automatically deny an expired pending request."""
-
-    if req.status == "pending" and make_aware(req.expires_at) <= utc_now():
-        req.status = "denied"
-
-        result = ApprovalResult(
-            request_id=req.id,
-            decision="denied",
-            reviewer="SYSTEM",
-            comments="Request timed out and was automatically denied by policy.",
-            decided_at=utc_now()
-        )
-
-        db.add(result)
-        db.commit()
-        return True
-
-    return False
-
-def expire_pending_requests(db: Session):
-    """Automatically deny all expired pending requests."""
-
+    """Claim an expired request once, even if a reviewer or worker races us."""
     now = utc_now()
+    if req.status != "pending" or make_aware(req.expires_at) > now:
+        return False
+    changed = (db.query(ApprovalRequest)
+               .filter_by(id=req.id, status="pending")
+               .filter(ApprovalRequest.expires_at <= now)
+               .update({"status": "denied"}, synchronize_session=False))
+    if not changed:
+        db.refresh(req)
+        return False
+    db.add(ApprovalResult(
+        request_id=req.id, decision="denied", reviewer="SYSTEM",
+        comments="Request timed out and was automatically denied by policy.",
+        decided_at=now,
+    ))
+    db.commit()
+    return True
 
-    try:
-        pending = (
-            db.query(ApprovalRequest)
-            .filter(ApprovalRequest.status == "pending")
-            .all()
-        )
 
-        expired_count = 0
-
-        for req in pending:
-            if make_aware(req.expires_at) <= now:
-                req.status = "denied"
-
-                result = ApprovalResult(
-                    request_id=req.id,
-                    decision="denied",
-                    reviewer="SYSTEM",
-                    comments=(
-                        "Request timed out and was "
-                        "automatically denied by policy."
-                    ),
-                    decided_at=now
-                )
-
-                db.add(result)
-                expired_count += 1
-
-        db.commit()
-
-        return expired_count
-
-    except Exception:
-        db.rollback()
-        raise
+def expire_pending_requests(db: Session) -> int:
+    expired = (db.query(ApprovalRequest)
+               .filter(ApprovalRequest.status == "pending",
+                       ApprovalRequest.expires_at <= utc_now()).all())
+    return sum(expire_request(req, db) for req in expired)
 
 
 def create_request(
@@ -99,8 +66,7 @@ def create_request(
     )
 
     db.add(req)
-    db.commit()
-    db.refresh(req)
+    db.flush()
 
     evidence = EvidencePack(
         request_id=req.id,
@@ -201,14 +167,22 @@ def decide_request(
 
     norm_decision = data.decision.lower()
 
-    req.status = norm_decision
+    decided_at = utc_now()
+    changed = (db.query(ApprovalRequest)
+               .filter_by(id=req.id, status="pending")
+               .filter(ApprovalRequest.expires_at > decided_at)
+               .update({"status": norm_decision}, synchronize_session=False))
+    if not changed:
+        db.refresh(req)
+        expire_request(req, db)
+        return None, "Request is already finalized or expired."
 
     result = ApprovalResult(
         request_id=req.id,
         decision=norm_decision,
         reviewer=data.reviewer,
         comments=data.comments,
-        decided_at=utc_now()
+        decided_at=decided_at
     )
 
     db.add(result)

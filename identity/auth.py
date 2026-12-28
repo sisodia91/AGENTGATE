@@ -57,6 +57,8 @@ class DevelopmentTokenStore:
         expected_agent_id: str
     ) -> AgentIdentity:
 
+        if token is not None and not isinstance(token, str):
+            raise AuthenticationError("Invalid token")
         if not token:
             raise AuthenticationError("Missing token")
 

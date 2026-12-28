@@ -1,15 +1,19 @@
 """Single-process demonstration only. Returns audit records, never executes tools."""
 
+import hashlib
 import json
 from uuid import uuid4, UUID
 
 import httpx
 
+from redis.exceptions import RedisError
+
 from identity.auth import AuthenticationError
 
 from audit import log
 from audit.schema import AuditEvent
-from provenance.models import LabelCategory
+from jsonschema import ValidationError, validate
+from policy.engine import LocalPolicyEvaluator, policy_input
 from provenance.storage import ProvenanceStore
 from registry.models import Agent, Tool
 from registry.registry_guard import (
@@ -76,7 +80,9 @@ def evaluate(
     wait_for_review,
     identity_store,
     kill_switch,
-    token
+    token,
+    policy=None,
+    arguments=None,
 ):
 
     request_id = str(uuid4())
@@ -109,9 +115,6 @@ def evaluate(
 
     def identity_failure():
 
-        if token is not None and not isinstance(token, str):
-            return "Authentication failed: Invalid token"
-
         try:
             identity_store.authenticate(token, agent)
 
@@ -141,28 +144,30 @@ def evaluate(
     # VANSHIKA'S MODULE
     # Provenance tracking
 
-    labels = store.get_labels(session)
+    try:
+        labels = store.get_labels(session)
+    except (RedisError, ValueError):
+        return record("deny", "Provenance unavailable or invalid")
 
     categories = sorted(
         item.category.value for item in labels
     )
 
-    # Temporary policy logic
-
-    if LabelCategory.PROMPT_INJECTION.value in categories:
-        return record(
-            "deny",
-            "Demo policy blocks prompt injection"
-        )
-
-    if tool == "read_file" and not labels:
-        return record(
-            "allow",
-            "Demo policy permits an unlabelled file read"
-        )
-
-    if tool not in ("send_email", "read_file"):
-        return record("deny", "No demo policy for this tool")
+    # Older in-process callers evaluate decisions without supplying a tool payload.
+    # HTTP callers always provide arguments and must satisfy the registered schema.
+    if arguments is not None:
+        try:
+            validate(arguments, manifest["input_schema"])
+        except ValidationError:
+            return record("deny", "Arguments do not match the registered manifest")
+    context = policy_input(tool, categories, arguments if arguments is not None else
+                           {"file_path": "demo/readme.txt"})
+    evaluator = policy if policy is not None else LocalPolicyEvaluator()
+    decision = evaluator.decide(context)
+    if decision == "allow":
+        return record("allow", "Policy permits the request")
+    if decision != "require_approval":
+        return record("deny", "Policy denied or unavailable")
 
     # TRIPTI'S MODULE
     # Record approval requirement
@@ -182,6 +187,16 @@ def evaluate(
             str(item.label_id) for item in labels
         )
     )
+
+    if arguments is not None:
+        payload_bytes = json.dumps(arguments, sort_keys=True, separators=(",", ":")).encode()
+        evidence["arguments_sha256"] = hashlib.sha256(payload_bytes).hexdigest()
+        # The public demo accepts synthetic payloads. Keep message bodies out of storage.
+        if tool == "send_email":
+            evidence["recipient"] = arguments["recipient"]
+            evidence["subject"] = arguments["subject"]
+        else:
+            evidence["file_path"] = arguments["file_path"]
 
     # RUCHIKA'S MODULE
     # Human Approval Service
@@ -281,17 +296,21 @@ def evaluate(
 
     # Recheck registry and provenance
 
-    if (
-        not check()["verified"]
-        or sorted(
-            str(x.label_id)
-            for x in store.get_labels(session)
-        ) != evidence["label_ids"]
-    ):
+    try:
+        current_labels = store.get_labels(session)
+        current_ids = sorted(str(x.label_id) for x in current_labels)
+    except (RedisError, ValueError):
+        return record("deny", "Provenance unavailable or invalid")
+    if not check()["verified"] or current_ids != evidence["label_ids"]:
         return record(
             "deny",
             "Request context changed during review"
         )
+
+    current_context = policy_input(tool, [x.category.value for x in current_labels],
+                                   arguments if arguments is not None else {"file_path": "demo/readme.txt"})
+    if evaluator.decide(current_context) not in ("allow", "require_approval"):
+        return record("deny", "Policy denied or unavailable after review")
 
     # Final decision recorded in the audit log
 

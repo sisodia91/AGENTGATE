@@ -8,7 +8,7 @@ from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 import uuid
 
-# Decision values (confirm the exact names with the policy owner later).
+# Decision values shared with the policy interface.
 VALID_DECISIONS = ("allow", "deny", "require_approval")
 
 

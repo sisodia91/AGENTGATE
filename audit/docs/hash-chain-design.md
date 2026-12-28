@@ -36,8 +36,7 @@ A record that is not a complete, newline-terminated JSON object is also reported
 - **Deleting the last record(s)** is not detected, because nothing later
   points back to them. Fix: store the latest hash somewhere separate.
 - **Edited and re-hashed last record** is not detected, because no later record points to it. Fix: store the latest hash somewhere separate or sign the records.
-- **Concurrent writers** could read the same previous hash and break the chain.
-  Fix: a file lock or a database transaction.
+- Cooperating local writers hold the same file lock across verification and append.
 - **Speed:** `append` re-reads the whole file to find the last hash.
   Fix: cache the last hash or use PostgreSQL.
 - Anyone with write access to the file could rewrite the **whole** chain

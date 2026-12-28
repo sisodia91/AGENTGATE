@@ -48,7 +48,7 @@ type NewRequest = {
   requested_by: string;
   action_type: string;
   risk_level: string;
-  expires_in_minutes: string;
+  timeout_minutes: string;
   evidence_summary: string;
   evidence_source: string;
   risk_reason: string;
@@ -61,7 +61,7 @@ const initialRequest: NewRequest = {
   requested_by: "",
   action_type: "send_email",
   risk_level: "medium",
-  expires_in_minutes: "30",
+  timeout_minutes: "30",
   evidence_summary: "",
   evidence_source: "",
   risk_reason: "",
@@ -92,13 +92,13 @@ function mapApproval(item: any): Approval {
     ),
     createdAt: item.created_at,
     expiresAt: item.expires_at,
-    reviewer: item.reviewer,
-    decisionReason: item.decision_reason,
+    reviewer: item.result?.reviewer,
+    decisionReason: item.result?.comments,
   };
 }
 
 const formatDate = (value: string) =>
-  value ? new Date(value).toLocaleString() : "Not available";
+  value ? new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(value) ? value : value + "Z").toLocaleString() : "Not available";
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -127,6 +127,7 @@ export default function App() {
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState("approvals");
 
+  const [reviewer, setReviewer] = useState("");
   const [message, setMessage] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -267,7 +268,7 @@ export default function App() {
         requested_by: newRequest.requested_by.trim(),
         action_type: newRequest.action_type,
         risk_level: newRequest.risk_level,
-        expires_in_minutes: Number(newRequest.expires_in_minutes),
+        timeout_minutes: Number(newRequest.timeout_minutes),
         evidence: {
           summary: newRequest.evidence_summary.trim(),
           source: newRequest.evidence_source.trim(),
@@ -281,8 +282,8 @@ export default function App() {
       };
 
       if (
-        !Number.isFinite(payload.expires_in_minutes) ||
-        payload.expires_in_minutes <= 0
+        !Number.isFinite(payload.timeout_minutes) ||
+        payload.timeout_minutes <= 0
       ) {
         throw new Error("Expiration time must be greater than zero.");
       }
@@ -348,7 +349,7 @@ export default function App() {
           },
           body: JSON.stringify({
             decision: status,
-            reviewer: "Admin",
+            reviewer: reviewer.trim(),
           }),
         }
       );
@@ -623,10 +624,10 @@ export default function App() {
                         style={inputStyle}
                         type="number"
                         min="1"
-                        value={newRequest.expires_in_minutes}
+                        value={newRequest.timeout_minutes}
                         onChange={(e) =>
                           updateNewRequest(
-                            "expires_in_minutes",
+                            "timeout_minutes",
                             e.target.value
                           )
                         }
@@ -853,17 +854,25 @@ export default function App() {
 
                         <strong>Risk Reason</strong>
                         <p>{current.riskReason}</p>
+                        {current.supportingData.map((entry) => <p key={entry}>{entry}</p>)}
                       </div>
 
                       <hr />
 
                       <h3>Review Decision</h3>
+                      {current.status === "pending" && (
+                        <label>
+                          Reviewer name (local demo)
+                          <input style={inputStyle} value={reviewer}
+                            onChange={(event) => setReviewer(event.target.value)} />
+                        </label>
+                      )}
 
                       {current.status === "pending" ? (
                         <div className="actions">
                           <button
                             className="approve"
-                            disabled={saving}
+                            disabled={saving || !reviewer.trim()}
                             onClick={() => decide("approved")}
                           >
                             {saving ? "Saving..." : "✓ Approve"}
@@ -871,7 +880,7 @@ export default function App() {
 
                           <button
                             className="deny"
-                            disabled={saving}
+                            disabled={saving || !reviewer.trim()}
                             onClick={() => decide("denied")}
                           >
                             {saving ? "Saving..." : "✕ Deny"}
@@ -882,7 +891,7 @@ export default function App() {
                           <p>Decision: {current.status}</p>
 
                           <p>
-                            Reviewer: {current.reviewer || "Admin / System"}
+                            Reviewer: {current.reviewer || "Unrecorded"}
                           </p>
 
                           <p>

@@ -36,6 +36,8 @@ class RedisProvenanceStore:
     def _session_key(self, session_id: str) -> str:
         """Generate the Redis key for a session."""
 
+        if not isinstance(session_id, str) or not session_id.strip() or ":" in session_id:
+            raise ValueError("Expected a nonblank session ID without colons.")
         return f"{self._key_prefix}:session:{session_id}"
 
     def add_label(

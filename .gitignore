@@ -226,3 +226,5 @@ __marimo__/
 *.jsonl
 node_modules/
 dist/
+
+*.jsonl.lock

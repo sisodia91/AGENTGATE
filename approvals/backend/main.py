@@ -245,6 +245,8 @@ def submit_decision(
         db,
     )
 
+    if err_msg == "Approval request not found.":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=err_msg)
     if err_msg:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

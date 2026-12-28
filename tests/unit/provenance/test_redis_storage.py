@@ -154,3 +154,4 @@ def test_clear_session_does_not_affect_other_sessions(
 
     assert len(remaining_labels) == 1
     assert remaining_labels[0].label_id == second_label.label_id
+

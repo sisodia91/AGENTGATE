@@ -3,7 +3,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
 from audit import log
 from integration.demo import sample_request, simulate
@@ -12,25 +11,6 @@ from provenance.models import ProvenanceLabel
 from provenance.storage import InMemoryProvenanceStore
 from identity.auth import DevelopmentTokenStore
 from identity.kill_switch import KillSwitch
-
-
-@pytest.fixture(scope="module")
-def api(tmp_path_factory):
-
-    with pytest.MonkeyPatch.context() as env:
-
-        env.setenv(
-            "DATABASE_URL",
-            "sqlite:///"
-            + (tmp_path_factory.mktemp("db") / "test.db").as_posix()
-        )
-
-        from approvals.backend.main import app, engine
-
-        with TestClient(app) as client:
-            yield client
-
-        engine.dispose()
 
 
 @pytest.fixture
@@ -422,3 +402,22 @@ def test_identity_changes_during_review(
     assert records[0]["request_id"] == records[1]["request_id"]
 
     assert log.verify(case["audit_path"]) == (True, None)
+
+@pytest.mark.parametrize("fail_after_review", [False, True])
+def test_provenance_outage_denies(case, monkeypatch, fail_after_review):
+    from redis.exceptions import ConnectionError
+
+    def unavailable(session):
+        raise ConnectionError("test storage outage")
+
+    def review(api, approval):
+        simulate(api, approval)
+        monkeypatch.setattr(case["store"], "get_labels", unavailable)
+
+    if fail_after_review:
+        case["wait_for_review"] = review
+    else:
+        monkeypatch.setattr(case["store"], "get_labels", unavailable)
+    result = evaluate(**case)
+    assert result["decision"] == "deny"
+    assert "Provenance" in result["reason"]
